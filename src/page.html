@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Damla</title>
+<meta name="description" content="A three.js film made 100% with code: one continuous dive into a water drop on a leaf. Microscopic ocean, crystal caves, glowing deep-sea life and a galaxy.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#03040a;color:#e9ecff;font:15px/1.4 "Outfit",system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px clamp(12px,3vw,32px) 20px;display:flex;gap:14px;align-items:center;background:linear-gradient(transparent,rgba(5,6,15,.75))}
+h1{position:fixed;top:18px;left:clamp(12px,3vw,32px);margin:0;font-weight:600;font-size:clamp(22px,3vw,36px);letter-spacing:.01em;text-shadow:0 2px 20px #000}
+h1 small{display:block;font-weight:400;font-size:14px;opacity:.7;margin-top:4px}
+button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #6ff;outline-offset:2px}
+input[type=range]{flex:1;accent-color:#5ff2ff;height:44px}
+#tm{font-variant-numeric:tabular-nums;opacity:.8;width:48px;text-align:right}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:18px;background:#03040a;transition:opacity .6s}
+</style></head><body>
+<div id="load">Building the world from code…</div>
+<canvas id="c"></canvas>
+<h1>Damla<small>one take · 100% code · three.js</small></h1>
+<div id="ui"><button id="pp" aria-label="Play/pause">❚❚</button><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Time"><span id="tm">0.0s</span></div>
+<script type="importmap">__IMPORTMAP__</script>
+<script type="module">
+__WORLD__
+{
+const q=new URLSearchParams(location.search);const RENDER=q.has('render');
+const cv=document.getElementById('c');
+const W=RENDER?+q.get('w'):innerWidth,H=RENDER?+q.get('h'):innerHeight;
+const world=createWorld(cv,{width:W,height:H,pixelRatio:RENDER?1:Math.min(devicePixelRatio,1.5)});
+window.renderAt=world.renderAt;window.renderBlur=world.renderBlur;
+if(RENDER){document.querySelectorAll('h1,#ui,#load').forEach(e=>e.remove());cv.style.cssText='position:static;width:'+W+'px;height:'+H+'px';world.renderAt(0);{const gl=world.renderer.getContext();const e=gl.getExtension('WEBGL_debug_renderer_info');console.log('RENDERER',e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'?');}window.ready=true;}
+else{
+  const L=document.getElementById('load');L.style.opacity=0;setTimeout(()=>L.remove(),700);
+  let t=0,play=true,last=performance.now();const pp=document.getElementById('pp'),sc=document.getElementById('sc'),tm=document.getElementById('tm');
+  pp.onclick=()=>{play=!play;pp.textContent=play?'❚❚':'▶';};
+  sc.oninput=()=>{t=sc.value/1000*DURATION;};
+  addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();pp.onclick();}});
+  let drag=null;cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,yaw:world.view.yaw,pitch:world.view.pitch};cv.setPointerCapture(e.pointerId);};
+  cv.onpointermove=e=>{if(!drag)return;world.view.yaw=drag.yaw+(drag.x-e.clientX)*0.004;world.view.pitch=Math.max(-.8,Math.min(.8,drag.pitch+(drag.y-e.clientY)*0.004));};
+  cv.onpointerup=()=>{drag=null;};
+  addEventListener('resize',()=>world.resize(innerWidth,innerHeight));
+  const loop=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;if(play){t+=dt;if(t>DURATION+1.5)t=0;}
+    if(!drag){world.view.yaw*=.96;world.view.pitch*=.96;}
+    world.renderAt(t);sc.value=Math.min(1000,t/DURATION*1000);tm.textContent=Math.min(t,DURATION).toFixed(1)+'s';requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+}
+}
+</script></body></html>
